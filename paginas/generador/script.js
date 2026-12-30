@@ -34,7 +34,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
       // Calcular cuántos jugadores debe tener cada equipo
       const jugadoresPorEquipo = Math.floor(
-        jugadoresArray.length / state.numEquipos
+        jugadoresArray.length / state.numEquipos,
       );
       let jugadoresExtras = jugadoresArray.length % state.numEquipos; // Jugadores sobrantes
 
@@ -60,6 +60,47 @@ document.addEventListener("DOMContentLoaded", function () {
       }
 
       state.equipos = equiposTemp;
+
+      // Enviar notificación al móvil
+      const enviarNotificacion = async () => {
+        let mensaje = "🏆 EQUIPOS ZUMBA 🏆\n\n";
+
+        state.equipos.forEach((equipo, index) => {
+          mensaje += `🔵 EQUIPO ${index + 1}\n`;
+
+          equipo.forEach((jugador) => {
+            mensaje += `• ${jugador}\n`;
+          });
+
+          mensaje += "\n";
+        });
+
+        try {
+          const respuesta = await fetch(
+            "https://zumba-notificaciones.kpurlu0ms.workers.dev/",
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                message: mensaje.trim(),
+              }),
+            },
+          );
+
+          if (!respuesta.ok) {
+            throw new Error("Error enviando notificación");
+          }
+
+          console.log("Notificación enviada correctamente");
+        } catch (error) {
+          console.error("No se pudo enviar la notificación:", error);
+        }
+      };
+
+      enviarNotificacion();
+
       render();
     };
 
@@ -75,7 +116,7 @@ document.addEventListener("DOMContentLoaded", function () {
       jugadoresInput.setAttribute("rows", "10");
       jugadoresInput.setAttribute(
         "placeholder",
-        "Escribe el nombre de los jugadores, uno por línea"
+        "Escribe el nombre de los jugadores, uno por línea",
       );
       jugadoresInput.value = state.jugadores;
       jugadoresInput.addEventListener("input", handleInputChange);
@@ -122,6 +163,55 @@ document.addEventListener("DOMContentLoaded", function () {
       const equiposDiv = document.createElement("div");
       equiposDiv.classList.add("equipos");
 
+      const mensajeDiv = document.createElement("div");
+      mensajeDiv.classList.add("mensaje-equipos");
+
+      const mensajeTitulo = document.createElement("h3");
+      mensajeTitulo.textContent = "📋 Mensaje para compartir";
+
+      const mensajeTexto = document.createElement("textarea");
+      mensajeTexto.classList.add("mensaje-texto");
+      mensajeTexto.readOnly = true;
+
+      let mensaje = "🏆 EQUIPOS ZUMBA 🏆\n\n";
+
+      state.equipos.forEach((equipo, index) => {
+        mensaje += `🔵 EQUIPO ${index + 1}\n`;
+
+        equipo.forEach((jugador) => {
+          mensaje += `• ${jugador}\n`;
+        });
+
+        mensaje += "\n";
+      });
+
+      mensajeTexto.value = mensaje.trim();
+
+      const copiarBtn = document.createElement("button");
+      copiarBtn.type = "button";
+      copiarBtn.classList.add("btn-copiar");
+      copiarBtn.textContent = "📋 Copiar mensaje";
+
+      copiarBtn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(mensajeTexto.value);
+
+          copiarBtn.textContent = "✅ ¡Copiado!";
+
+          setTimeout(() => {
+            copiarBtn.textContent = "📋 Copiar mensaje";
+          }, 2000);
+        } catch (error) {
+          mensajeTexto.select();
+          document.execCommand("copy");
+          copiarBtn.textContent = "✅ ¡Copiado!";
+        }
+      });
+
+      mensajeDiv.appendChild(mensajeTitulo);
+      mensajeDiv.appendChild(mensajeTexto);
+      mensajeDiv.appendChild(copiarBtn);
+
       state.equipos.forEach((equipo, index) => {
         const equipoDiv = document.createElement("div");
         equipoDiv.classList.add("equipo");
@@ -146,6 +236,10 @@ document.addEventListener("DOMContentLoaded", function () {
       container.innerHTML = "";
       container.appendChild(form);
       container.appendChild(equiposDiv);
+
+      if (state.equipos.length > 0) {
+        container.appendChild(mensajeDiv);
+      }
     };
 
     render();
